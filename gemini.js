@@ -1,36 +1,61 @@
-export default async function handler(req, res) {
-    if (req.method !== 'POST') {
-        return res.status(405.json({ error: 'Méthode non autorisée' }));
+exports.handler = async function(event, context) {
+    if (event.httpMethod !== 'POST') {
+        return { 
+            statusCode: 405, 
+            body: JSON.stringify({ error: 'Méthode non autorisée' }) 
+        };
     }
 
-    const { prompt } = req.body;
-    if (!prompt) {
-        return res.status(400).json({ error: 'Prompt manquant' });
-    }
+    try {
+        const body = JSON.parse(event.body || '{}');
+        const prompt = body.prompt;
 
-    const apiKey = process.env.GEMINI_API_KEY; // Récupéré de manière ultra-sécurisée par Vercel
-    const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
+        if (!prompt) {
+            return { 
+                statusCode: 400, 
+                body: JSON.stringify({ error: 'Prompt manquant' }) 
+            };
+        }
 
-    const systemPrompt = `Tu es l'expert mondial du running. En te basant sur les meilleures paires du marché correspondant précisément à cette recherche : "${prompt}", sélectionne les 5 meilleures paires de chaussures actuelles.
-Retourne STRICTEMENT un objet JSON valide (sans texte autour, sans markdown) respectant exactement ce format :
+        const apiKey = process.env.GEMINI_API_KEY;
+        if (!apiKey) {
+            return {
+                statusCode: 500,
+                body: JSON.stringify({ error: "La variable GEMINI_API_KEY est manquante dans Netlify." })
+            };
+        }
+
+        const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
+
+        const systemPrompt = `Tu es l'expert mondial du running. En te basant sur la recherche utilisateur : "${prompt}", sélectionne les 5 meilleures paires de chaussures actuelles.
+Pour chaque paire, génère une analyse ultradétaillée incluant :
+- Une justification personnalisée du choix selon le gabarit et la foulée.
+- Le nom du revendeur où trouver la paire au meilleur prix actuellement (ex: i-Run, Alltricks, Top4Running, Running Warehouse, etc.).
+- L'historique d'évolution du prix sur les 4 derniers mois.
+
+Retourne STRICTEMENT un objet JSON valide (sans texte autour, sans markdown) respectant ce format :
 {
   "recommendations": [
     {
       "id": 1,
       "marque": "NomMarque",
       "modele": "NomModele",
-      "terrain": "route",
-      "poids_coureur": "standard",
-      "niveau": "intermediaire",
+      "terrain": "Route / Sous-bois",
+      "poids_coureur": "Coureur < 85 kg",
+      "foulee": "Neutre / Universelle",
+      "niveau": "Intermédiaire / Marathon",
       "prix": 140,
+      "prix_conseille": 170,
+      "meilleur_marchand": "i-Run.fr",
       "score": 95,
       "image": "👟",
-      "points_cles": ["Point fort 1", "Point fort 2", "Point fort 3"]
+      "points_cles": ["Amorti dynamique et moelleux", "Excellente tenue de cheville", "Tige mesh ultra-respirante"],
+      "explication_gabarit_foulee": "Cette paire convient parfaitement à ton profil grâce à sa mousse haute densité qui absorbe efficacement les impacts. Elle offre un maintien idéal pour une foulée neutre sur les moyennes et longues distances.",
+      "historique_prix": [170, 160, 150, 140]
     }
   ]
 }`;
 
-    try {
         const apiResponse = await fetch(url, {
             method: 'POST',
             headers: { 
@@ -38,27 +63,39 @@ Retourne STRICTEMENT un objet JSON valide (sans texte autour, sans markdown) res
                 'X-goog-api-key': apiKey
             },
             body: JSON.stringify({
-                contents: [{
-                    parts: [{ text: systemPrompt }]
-                }]
+                contents: [{ parts: [{ text: systemPrompt }] }]
             })
         });
 
         if (!apiResponse.ok) {
             const errText = await apiResponse.text();
-            throw new Error(`Erreur Google: ${errText}`);
+            return { 
+                statusCode: apiResponse.status, 
+                body: JSON.stringify({ error: `Erreur Google: ${errText}` }) 
+            };
         }
 
         const data = await apiResponse.json();
         const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        const jsonMatch = textResponse ? textResponse.match(/\{[\s\S]*\}/) : null;
         
-        const jsonMatch = textResponse.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) throw new Error("Format JSON introuvable");
+        if (!jsonMatch) {
+            return { 
+                statusCode: 500, 
+                body: JSON.stringify({ error: "Format JSON introuvable dans la réponse de l'IA" }) 
+            };
+        }
 
-        const parsedData = JSON.parse(jsonMatch[0]);
-        return res.status(200).json(parsedData);
+        return {
+            statusCode: 200,
+            headers: { "Content-Type": "application/json" },
+            body: jsonMatch[0]
+        };
 
     } catch (error) {
-        return res.status(500).json({ error: error.message });
+        return { 
+            statusCode: 500, 
+            body: JSON.stringify({ error: error.message }) 
+        };
     }
-}
+};
