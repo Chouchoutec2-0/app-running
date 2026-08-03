@@ -23,8 +23,8 @@ const closeNavBtn = document.getElementById('close-nav-btn');
 const navShoesBtn = document.getElementById('nav-shoes-btn');
 const historyListContainer = document.getElementById('history-list');
 
-// Gestion complète du stockage des favoris (Objets complets)
-let favoris = JSON.parse(localStorage.getItem('running_favoris_v2')) || [];
+// Stockage propre des paires complètes dans le LocalStorage
+let favoris = JSON.parse(localStorage.getItem('running_favoris_v3')) || [];
 let historiqueRecherches = JSON.parse(sessionStorage.getItem('running_history')) || [];
 
 if (window.visualViewport) {
@@ -61,7 +61,7 @@ function enregistrerRecherche(promptText) {
 
 function afficherHistorique() {
     if (historiqueRecherches.length === 0) {
-        historyListContainer.innerHTML = `<p class="placeholder-text-sm">Aucune recherche récente dans cette session.</p>`;
+        historyListContainer.innerHTML = `<p style="font-size:12px; color:#64748b; text-align:center;">Aucune recherche récente.</p>`;
         return;
     }
     let html = "";
@@ -70,7 +70,7 @@ function afficherHistorique() {
         html += `
             <div class="history-item" onclick="relancerDepuisHistorique('${queryClean}')">
                 <span>🕒</span>
-                <span style="overflow:hidden; text-overflow:ellipsis;">${query}</span>
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${query}</span>
             </div>
         `;
     });
@@ -194,34 +194,42 @@ function genererMediaVisuel(imageStr) {
     }
 }
 
-// Graphique dynamique SVG d'évolution du prix
+// Graphique d'évolution du prix ultra-pro en SVG avec dégradé
 function genererCourbePrixSVG(historiquePrix, prixActuel) {
-    const prix = (historiquePrix && historiquePrix.length >= 4) ? historiquePrix : [prixActuel + 25, prixActuel + 15, prixActuel + 10, prixActuel];
+    const prix = (historiquePrix && historiquePrix.length >= 4) ? historiquePrix : [prixActuel + 30, prixActuel + 20, prixActuel + 10, prixActuel];
     const max = Math.max(...prix) + 5;
     const min = Math.min(...prix) - 5;
-    const height = 75;
+    const height = 80;
     const width = 280;
 
     const points = prix.map((val, idx) => {
         const x = (idx / (prix.length - 1)) * (width - 40) + 20;
-        const y = height - ((val - min) / (max - min)) * (height - 25) - 10;
+        const y = height - ((val - min) / (max - min)) * (height - 30) - 10;
         return { x, y, val };
     });
 
     const pathD = `M ${points.map(p => `${p.x},${p.y}`).join(' L ')}`;
+    const areaD = `${pathD} L ${points[points.length - 1].x},${height} L ${points[0].x},${height} Z`;
 
     let pointsHTML = points.map(p => `
-        <circle cx="${p.x}" cy="${p.y}" r="4" fill="#38bdf8" />
-        <text x="${p.x}" y="${p.y - 7}" font-size="9" fill="#94a3b8" text-anchor="middle" font-weight="bold">${p.val}€</text>
+        <circle cx="${p.x}" cy="${p.y}" r="4" fill="#38bdf8" stroke="#0f172a" stroke-width="2" />
+        <text x="${p.x}" y="${p.y - 8}" font-size="9.5" fill="#e2e8f0" text-anchor="middle" font-weight="700">${p.val}€</text>
     `).join('');
 
     return `
-        <div style="background: rgba(15,23,42,0.6); padding: 14px; border-radius: 12px; border: 1px solid var(--border-color); margin-top: 15px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
-                <span style="font-size: 11px; color: var(--accent-color); font-weight: 700; text-transform: uppercase;">📈 Évolution du prix (4 derniers mois)</span>
-                <span style="font-size: 11px; color: #10b981; font-weight: 700;">Meilleure offre : ${prixActuel} €</span>
+        <div style="background: rgba(15, 23, 42, 0.7); padding: 14px; border-radius: 14px; border: 1px solid var(--border-subtle); margin-top: 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+                <span style="font-size: 11px; color: var(--accent-cyan); font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;">📈 Évolution du prix (4 mois)</span>
+                <span style="font-size: 11px; color: #10b981; font-weight: 700;">Meilleur prix : ${prixActuel} €</span>
             </div>
             <svg viewBox="0 0 ${width} ${height}" style="width: 100%; height: auto; overflow: visible;">
+                <defs>
+                    <linearGradient id="gradArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.3"/>
+                        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+                    </linearGradient>
+                </defs>
+                <path d="${areaD}" fill="url(#gradArea)" />
                 <path d="${pathD}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
                 ${pointsHTML}
             </svg>
@@ -229,18 +237,16 @@ function genererCourbePrixSVG(historiquePrix, prixActuel) {
                 <span>Mois -3</span>
                 <span>Mois -2</span>
                 <span>Mois dernier</span>
-                <span>Actuel</span>
+                <span>Aujourd'hui</span>
             </div>
         </div>
     `;
 }
 
-// Vérifier si une chaussure est déjà en favori
 function estDansLesFavoris(chaussure) {
     return favoris.some(f => f.marque === chaussure.marque && f.modele === chaussure.modele);
 }
 
-// Ajouter ou supprimer des favoris
 window.toggleFavoriIndex = function(index, e) {
     if (e) e.stopPropagation();
     const chaussure = window._derniersResultatsWeb[index];
@@ -252,7 +258,7 @@ window.toggleFavoriIndex = function(index, e) {
     } else {
         favoris.push(chaussure);
     }
-    localStorage.setItem('running_favoris_v2', JSON.stringify(favoris));
+    localStorage.setItem('running_favoris_v3', JSON.stringify(favoris));
     afficherResultatsIA(window._derniersResultatsWeb);
     afficherFavoris();
 };
@@ -260,7 +266,7 @@ window.toggleFavoriIndex = function(index, e) {
 window.supprimerFavori = function(favIndex, e) {
     if (e) e.stopPropagation();
     favoris.splice(favIndex, 1);
-    localStorage.setItem('running_favoris_v2', JSON.stringify(favoris));
+    localStorage.setItem('running_favoris_v3', JSON.stringify(favoris));
     afficherFavoris();
     if (window._derniersResultatsWeb) {
         afficherResultatsIA(window._derniersResultatsWeb);
@@ -270,18 +276,18 @@ window.supprimerFavori = function(favIndex, e) {
 function afficherResultatsIA(top5, promptOrigin) {
     window._derniersResultatsWeb = top5;
     if (top5 && top5.length > 0) {
-        titreResultats.textContent = `Paires recommandées par Gemini ⚡`;
+        titreResultats.textContent = `Paires recommandées ⚡`;
         
         const sommePrix = top5.reduce((acc, curr) => acc + (curr.prix || 140), 0);
         const prixMoyen = Math.round(sommePrix / top5.length);
-        zoneStats.innerHTML = `<div style="font-size: 11.5px; color: var(--accent-color); margin-bottom: 10px; background: rgba(56,189,248,0.06); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-color);">Prix moyen sélectionné : <strong>${prixMoyen} €</strong></div>`;
+        zoneStats.innerHTML = `<div style="font-size: 11px; color: var(--accent-cyan); margin-bottom: 12px; background: rgba(56,189,248,0.06); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-subtle);">Prix moyen : <strong>${prixMoyen} €</strong></div>`;
 
         let texteResultat = "";
         top5.forEach(function(chaussure, index) {
             const isFav = estDansLesFavoris(chaussure);
             
             texteResultat += `
-                <div class="shoe-card" onclick="ouvrirFicheProduitWeb(${index})" style="cursor: pointer;">
+                <div class="shoe-card" onclick="ouvrirFicheProduitWeb(${index})">
                     <div class="shoe-info">
                         ${genererMediaVisuel(chaussure.image)}
                         <div class="shoe-details">
@@ -304,11 +310,11 @@ function afficherResultatsIA(top5, promptOrigin) {
     } else {
         titreResultats.textContent = "Résultats (0)";
         zoneStats.innerHTML = "";
-        zoneResultat.innerHTML = `<div class="error-msg">Aucun résultat renvoyé par l'IA. Réessaie !</div>`;
+        zoneResultat.innerHTML = `<div class="error-msg">Aucun résultat renvoyé.</div>`;
     }
 }
 
-// Fiche produit ultra-détaillée (Description + Gabarit/Foulée + Graphique Prix + Meilleur Revendeur)
+// Fiche Produit Complète (Détail + Analyse Profil + Courbe de Prix + Bouton Achat)
 window.ouvrirFicheProduitWeb = function(index) {
     const chaussure = window._derniersResultatsWeb[index];
     if (!chaussure) return;
@@ -334,19 +340,19 @@ function afficherDetailObjet(chaussure) {
     let pointsClesHTML = "";
     if (chaussure.points_cles && chaussure.points_cles.length > 0) {
         pointsClesHTML = `
-            <div class="points-cles-container" style="margin-top: 15px;">
-                <h3 style="font-size:11px; margin:0 0 6px 0; color:var(--accent-color); text-transform:uppercase;">✦ Points forts techniques</h3>
-                <ul class="points-cles-list" style="margin:0; padding-left:15px; font-size:12px; color:#cbd5e1;">
-                    ${chaussure.points_cles.map(pt => `<li style="margin-bottom:4px;">${pt}</li>`).join('')}
+            <div style="background: rgba(15, 23, 42, 0.6); padding: 12px; border-radius: 12px; border: 1px solid var(--border-subtle); margin-top: 12px;">
+                <h3 style="font-size:10.5px; margin:0 0 8px 0; color:var(--accent-cyan); text-transform:uppercase; letter-spacing:0.5px;">✦ Atouts Techniques</h3>
+                <ul style="margin:0; padding-left:14px; font-size:12px; color:#cbd5e1; line-height:1.5;">
+                    ${chaussure.points_cles.map(pt => `<li>${pt}</li>`).join('')}
                 </ul>
             </div>
         `;
     }
 
     const explicationGabaritFoulee = chaussure.explication_gabarit_foulee || 
-        `Cette paire correspond à tes attentes grâce à son amorti protecteur et sa stabilité adaptée à ton profil de course.`;
+        `Cette paire s'adapte spécifiquement aux exigences de ton profil pour t'offrir un compromis optimal entre amorti, stabilité et relance.`;
 
-    const marchandText = chaussure.meilleur_marchand ? `Disponible au meilleur prix chez <strong>${chaussure.meilleur_marchand}</strong>` : `Meilleure offre en ligne actuellement`;
+    const marchandText = chaussure.meilleur_marchand ? `Meilleur prix identifié chez <strong>${chaussure.meilleur_marchand}</strong>` : `Offres en ligne disponibles`;
 
     const courbePrixHTML = genererCourbePrixSVG(chaussure.historique_prix, chaussure.prix || 140);
 
@@ -355,25 +361,25 @@ function afficherDetailObjet(chaussure) {
             ${mediaGrandDetail}
             <div class="detail-brand">${chaussure.marque}</div>
             <h2 class="detail-title">${chaussure.modele}</h2>
-            <div class="detail-tags" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-                <span class="detail-tag" style="background:rgba(56,189,248,0.1); color:#38bdf8; padding:3px 8px; border-radius:6px; font-size:10px;">${(chaussure.terrain || 'ROUTE').toUpperCase()}</span>
-                <span class="detail-tag" style="background:rgba(16,185,129,0.1); color:#10b981; padding:3px 8px; border-radius:6px; font-size:10px;">FOULÉE: ${(chaussure.foulee || 'NEUTRE').toUpperCase()}</span>
-                <span class="detail-tag" style="background:rgba(245,158,11,0.1); color:#f59e0b; padding:3px 8px; border-radius:6px; font-size:10px;">GABARIT: ${(chaussure.poids_coureur || 'STANDARD').toUpperCase()}</span>
+            <div style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap;">
+                <span style="background:rgba(56,189,248,0.1); color:#38bdf8; padding:3px 8px; border-radius:6px; font-size:10px; font-weight:700;">TERRAIN: ${(chaussure.terrain || 'ROUTE').toUpperCase()}</span>
+                <span style="background:rgba(16,185,129,0.1); color:#10b981; padding:3px 8px; border-radius:6px; font-size:10px; font-weight:700;">FOULÉE: ${(chaussure.foulee || 'NEUTRE').toUpperCase()}</span>
+                <span style="background:rgba(245,158,11,0.1); color:#f59e0b; padding:3px 8px; border-radius:6px; font-size:10px; font-weight:700;">GABARIT: ${(chaussure.poids_coureur || 'STANDARD').toUpperCase()}</span>
             </div>
         </div>
 
-        <div class="detail-bio-box" style="background: rgba(56,189,248,0.06); padding: 12px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.2); margin-top: 15px;">
-            <h3 style="font-size:11px; margin:0 0 6px 0; color:#38bdf8; text-transform:uppercase;">💡 Pourquoi cette paire pour toi ? (Analyse Gabarit & Foulée)</h3>
-            <p style="font-size:12.5px; line-height:1.45; color:#e2e8f0; margin:0;">${explicationGabaritFoulee}</p>
+        <div style="background: rgba(56,189,248,0.05); padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.18);">
+            <h3 style="font-size:10.5px; margin:0 0 6px 0; color:#38bdf8; text-transform:uppercase; letter-spacing:0.5px;">💡 Analyse Gabarit & Foulée</h3>
+            <p style="font-size:12px; line-height:1.45; color:#e2e8f0; margin:0;">${explicationGabaritFoulee}</p>
         </div>
 
         ${pointsClesHTML}
 
         ${courbePrixHTML}
 
-        <div style="margin-top:20px; text-align:center;">
-            <p style="font-size:11px; color:#94a3b8; margin-bottom:8px;">🛒 ${marchandText} à <strong>${chaussure.prix || 140} €</strong> ${(chaussure.prix_conseille ? `<span style="text-decoration:line-through; color:#64748b;">${chaussure.prix_conseille}€</span>` : '')}</p>
-            <a href="${lienGoogle}" target="_blank" class="buy-btn-large" style="display:block; text-decoration:none; background:#10b981; color:#fff; font-weight:bold; padding:12px; border-radius:10px; font-size:13px;">Acheter au meilleur prix 🛍️</a>
+        <div style="margin-top:18px; text-align:center;">
+            <p style="font-size:11px; color:#94a3b8; margin-bottom:8px;">🛒 ${marchandText} à <strong style="color:#fff;">${chaussure.prix || 140} €</strong> ${(chaussure.prix_conseille ? `<span style="text-decoration:line-through; color:#64748b; margin-left:4px;">${chaussure.prix_conseille}€</span>` : '')}</p>
+            <a href="${lienGoogle}" target="_blank" style="display:block; text-decoration:none; background:linear-gradient(135deg, #10b981, #059669); color:#fff; font-weight:700; padding:12px; border-radius:12px; font-size:13px; box-shadow:0 4px 15px rgba(16,185,129,0.25);">Acheter au meilleur prix 🛍️</a>
         </div>
     `;
 
@@ -388,7 +394,7 @@ boutonRetour.addEventListener('click', function() {
     window.scrollTo(0, 0);
 });
 
-// Affichage correct des favoris enregistrés
+// Affichage détaillé des Favoris
 function afficherFavoris() {
     if (favoris.length === 0) {
         favoritesSection.style.display = 'none';
@@ -399,7 +405,7 @@ function afficherFavoris() {
     let texteFav = "";
     favoris.forEach((chaussure, favIndex) => {
         texteFav += `
-            <div class="shoe-card" onclick="ouvrirFicheDepuisFavori(${favIndex})" style="cursor: pointer; opacity: 1; margin-bottom: 8px;">
+            <div class="shoe-card" onclick="ouvrirFicheDepuisFavori(${favIndex})">
                 <div class="shoe-info">
                     ${genererMediaVisuel(chaussure.image)}
                     <div class="shoe-details">
@@ -419,7 +425,7 @@ function afficherFavoris() {
 
 boutonViderFav.addEventListener('click', function() {
     favoris = [];
-    localStorage.removeItem('running_favoris_v2');
+    localStorage.removeItem('running_favoris_v3');
     afficherFavoris();
     if (window._derniersResultatsWeb) {
         afficherResultatsIA(window._derniersResultatsWeb);
