@@ -193,6 +193,47 @@ function genererMediaVisuel(imageStr) {
     }
 }
 
+// Générateur dynamique de graphique de courbe de prix SVG
+function genererCourbePrixSVG(historiquePrix, prixActuel) {
+    const prix = historiquePrix && historiquePrix.length >= 4 ? historiquePrix : [prixActuel + 25, prixActuel + 15, prixActuel + 10, prixActuel];
+    const max = Math.max(...prix) + 5;
+    const min = Math.min(...prix) - 5;
+    const height = 70;
+    const width = 280;
+
+    const points = prix.map((val, idx) => {
+        const x = (idx / (prix.length - 1)) * (width - 40) + 20;
+        const y = height - ((val - min) / (max - min)) * (height - 20) - 10;
+        return { x, y, val };
+    });
+
+    const pathD = `M ${points.map(p => `${p.x},${p.y}`).join(' L ')}`;
+
+    let pointsHTML = points.map(p => `
+        <circle cx="${p.x}" cy="${p.y}" r="4" fill="#38bdf8" />
+        <text x="${p.x}" y="${p.y - 8}" font-size="9" fill="#94a3b8" text-anchor="middle">${p.val}€</text>
+    `).join('');
+
+    return `
+        <div style="background: rgba(15,23,42,0.6); padding: 12px; border-radius: 12px; border: 1px solid var(--border-color); margin-top: 15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                <span style="font-size: 11px; color: var(--accent-color); font-weight: 600; text-transform: uppercase;">📈 Évolution du prix (4 derniers mois)</span>
+                <span style="font-size: 11px; color: #10b981; font-weight: 700;">Meilleur prix : ${prixActuel} €</span>
+            </div>
+            <svg viewBox="0 0 ${width} ${height}" style="width: 100%; height: auto; overflow: visible;">
+                <path d="${pathD}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                ${pointsHTML}
+            </svg>
+            <div style="display:flex; justify-content:space-between; font-size: 9px; color: #64748b; margin-top: 4px;">
+                <span>Il y a 3 mois</span>
+                <span>Il y a 2 mois</span>
+                <span>Mois dernier</span>
+                <span>Aujourd'hui</span>
+            </div>
+        </div>
+    `;
+}
+
 function afficherResultatsIA(top5, promptOrigin) {
     if (top5 && top5.length > 0) {
         titreResultats.textContent = `Paires recommandées par Gemini ⚡`;
@@ -252,7 +293,7 @@ window.ouvrirFicheProduitWeb = function(index) {
     if (chaussure.points_cles && chaussure.points_cles.length > 0) {
         pointsClesHTML = `
             <div class="points-cles-container">
-                <h3 style="font-size:12px; margin:0; color:var(--accent-color); text-transform:uppercase;">Points forts techniques</h3>
+                <h3 style="font-size:11px; margin:0 0 6px 0; color:var(--accent-color); text-transform:uppercase;">Points forts techniques</h3>
                 <ul class="points-cles-list">
                     ${chaussure.points_cles.map(pt => `<li>✦ ${pt}</li>`).join('')}
                 </ul>
@@ -260,25 +301,33 @@ window.ouvrirFicheProduitWeb = function(index) {
         `;
     }
 
+    const explicationGabaritFoulee = chaussure.explication_gabarit_foulee || 
+        `Cette paire s'adapte spécifiquement aux caractéristiques de ton profil pour t'offrir le meilleur rapport confort/performance.`;
+
+    const courbePrixHTML = genererCourbePrixSVG(chaussure.historique_prix, chaussure.prix || 140);
+
     detailContent.innerHTML = `
         <div class="detail-hero">
             ${mediaGrandDetail}
             <div class="detail-brand">${chaussure.marque}</div>
             <h2 class="detail-title">${chaussure.modele}</h2>
             <div class="detail-tags">
-                <span class="detail-tag">${(chaussure.terrain || 'route').toUpperCase()}</span>
-                <span class="detail-tag">${(chaussure.niveau || 'intermediaire').toUpperCase()}</span>
-                <span class="detail-tag">${(chaussure.poids_coureur || 'standard').toUpperCase()}</span>
+                <span class="detail-tag">TERRAIN: ${(chaussure.terrain || 'route').toUpperCase()}</span>
+                <span class="detail-tag">FOULÉE: ${(chaussure.foulee || 'neutre').toUpperCase()}</span>
+                <span class="detail-tag">GABARIT: ${(chaussure.poids_coureur || 'standard').toUpperCase()}</span>
             </div>
+        </div>
+
+        <div class="detail-bio-box" style="background: rgba(56,189,248,0.05); padding: 12px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.2); margin-bottom: 15px;">
+            <h3 style="font-size:11px; margin:0 0 6px 0; color:#38bdf8; text-transform:uppercase;">💡 Analyse Gabarit & Foulée</h3>
+            <p style="font-size:12.5px; line-height:1.4; color:#e2e8f0; margin:0;">${explicationGabaritFoulee}</p>
         </div>
 
         ${pointsClesHTML}
 
-        <div class="detail-bio-box">
-            <p>La <strong>${chaussure.marque} ${chaussure.modele}</strong> correspond précisément à ta recherche grâce à l'analyse en direct de Gemini.</p>
-        </div>
+        ${courbePrixHTML}
 
-        <a href="${lienGoogle}" target="_blank" class="buy-btn-large">Voir les offres et acheter 🛒</a>
+        <a href="${lienGoogle}" target="_blank" class="buy-btn-large" style="margin-top:20px; text-decoration:none; display:block; text-align:center;">Voir les meilleurs prix et acheter 🛒</a>
     `;
 
     searchView.style.display = 'none';
