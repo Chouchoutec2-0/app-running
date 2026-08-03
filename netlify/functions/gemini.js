@@ -27,7 +27,9 @@ exports.handler = async function(event, context) {
 
         const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
 
-        const systemPrompt = `Tu es l'expert mondial du running. En te basant sur les meilleures paires du marché correspondant précisément à cette recherche : "${prompt}", sélectionne les 5 meilleures paires de chaussures actuelles.
+        const systemPrompt = `Tu es l'expert mondial du running. En te basant sur la recherche utilisateur : "${prompt}", sélectionne les 5 meilleures paires de chaussures actuelles.
+Pour chaque paire, génère des données détaillées avec une analyse du gabarit, de la foulée et l'évolution estimée du prix sur les 4 derniers mois.
+
 Retourne STRICTEMENT un objet JSON valide (sans texte autour, sans markdown) respectant exactement ce format :
 {
   "recommendations": [
@@ -36,12 +38,16 @@ Retourne STRICTEMENT un objet JSON valide (sans texte autour, sans markdown) res
       "marque": "NomMarque",
       "modele": "NomModele",
       "terrain": "route",
-      "poids_coureur": "standard",
+      "poids_coureur": "standard (- 85 kg)",
+      "foulee": "neutre / universelle",
       "niveau": "intermediaire",
       "prix": 140,
+      "prix_conseille": 160,
       "score": 95,
       "image": "👟",
-      "points_cles": ["Point fort 1", "Point fort 2", "Point fort 3"]
+      "points_cles": ["Amorti dynamique", "Tige respirante", "Excellente accroche"],
+      "explication_gabarit_foulee": "Cette paire convient parfaitement à ton gabarit grâce à son amorti haute densité qui protège les articulations. Idéale pour les foulées universelles à pronatrices légères.",
+      "historique_prix": [165, 160, 150, 140]
     }
   ]
 }`;
