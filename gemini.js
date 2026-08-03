@@ -28,10 +28,10 @@ exports.handler = async function(event, context) {
         const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
 
         const systemPrompt = `Tu es l'expert mondial du running. En te basant sur la recherche utilisateur : "${prompt}", sélectionne les 5 meilleures paires de chaussures actuelles.
-Pour chaque paire, génère une analyse ultradétaillée incluant :
-- Une justification personnalisée du choix selon le gabarit et la foulée.
-- Le nom du revendeur où trouver la paire au meilleur prix actuellement (ex: i-Run, Alltricks, Top4Running, Running Warehouse, etc.).
-- L'historique d'évolution du prix sur les 4 derniers mois.
+Pour chaque paire, génère des informations précises :
+- Explication personnalisée (gabarit/foulée).
+- Le revendeur le moins cher (ex: i-Run, Alltricks, Top4Running, etc.).
+- Historique d'évolution du prix sur les 4 derniers mois.
 
 Retourne STRICTEMENT un objet JSON valide (sans texte autour, sans markdown) respectant ce format :
 {
@@ -40,17 +40,17 @@ Retourne STRICTEMENT un objet JSON valide (sans texte autour, sans markdown) res
       "id": 1,
       "marque": "NomMarque",
       "modele": "NomModele",
-      "terrain": "Route / Sous-bois",
+      "terrain": "Route / Chemins",
       "poids_coureur": "Coureur < 85 kg",
-      "foulee": "Neutre / Universelle",
-      "niveau": "Intermédiaire / Marathon",
+      "foulee": "Neutre",
+      "niveau": "Intermédiaire",
       "prix": 140,
       "prix_conseille": 170,
       "meilleur_marchand": "i-Run.fr",
       "score": 95,
       "image": "👟",
-      "points_cles": ["Amorti dynamique et moelleux", "Excellente tenue de cheville", "Tige mesh ultra-respirante"],
-      "explication_gabarit_foulee": "Cette paire convient parfaitement à ton profil grâce à sa mousse haute densité qui absorbe efficacement les impacts. Elle offre un maintien idéal pour une foulée neutre sur les moyennes et longues distances.",
+      "points_cles": ["Amorti dynamique", "Excellente stabilité", "Tige respirante"],
+      "explication_gabarit_foulee": "Cette paire convient parfaitement à ton profil grâce à sa mousse haute densité qui absorbe efficacement les impacts. Elle offre un maintien idéal pour une foulée neutre.",
       "historique_prix": [170, 160, 150, 140]
     }
   ]
