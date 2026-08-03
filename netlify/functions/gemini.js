@@ -18,6 +18,13 @@ exports.handler = async function(event, context) {
         }
 
         const apiKey = process.env.GEMINI_API_KEY;
+        if (!apiKey) {
+            return {
+                statusCode: 500,
+                body: JSON.stringify({ error: "La variable GEMINI_API_KEY est manquante dans Netlify." })
+            };
+        }
+
         const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
 
         const systemPrompt = `Tu es l'expert mondial du running. En te basant sur les meilleures paires du marché correspondant précisément à cette recherche : "${prompt}", sélectionne les 5 meilleures paires de chaussures actuelles.
