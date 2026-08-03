@@ -93,9 +93,9 @@ window.remplirPrompt = function(texte) {
     lancerAnalysePrompt();
 };
 
-// APPEL DE NOTRE PROPRE SERVEUR SÉCURISÉ (API VERCEL)
+// APPEL DU SERVEUR NETLIFY SÉCURISÉ
 async function obtenirRecommandationsGemini(promptTexte) {
-    const response = await fetch('/api/gemini', {
+    const response = await fetch('/.netlify/functions/gemini', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: promptTexte })
